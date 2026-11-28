@@ -82,6 +82,7 @@ public:
 
 	int width;
 	int height;
+	bool hasAlpha;
 
 	double sampleRate;
 	int channels;
@@ -118,6 +119,7 @@ public:
 		aCodec(NO_AUDIO),
 		width(0),
 		height(0),
+		hasAlpha(false),
 		sampleRate(0),
 		channels(0),
 		audioDepth(0),
@@ -397,6 +399,11 @@ public:
 					{
 						height = static_cast<int>(video.pixel_height.value());
 					}
+
+					if (video.alpha_mode.is_present())
+					{
+						hasAlpha = video.alpha_mode.value() == 1;
+					}
 				}
 			}
 		}
@@ -460,6 +467,7 @@ WebMDemuxer::WebMDemuxer(webm::Reader *reader, int videoTrack, int audioTrack) :
 	m_aCodec(NO_AUDIO),
 	m_width(0),
 	m_height(0),
+	m_hasAlpha(false),
 	m_sampleRate(0),
 	m_channels(0),
 	m_audioDepth(0),
@@ -480,6 +488,7 @@ WebMDemuxer::WebMDemuxer(webm::Reader *reader, int videoTrack, int audioTrack) :
 		m_vCodec = m_callback->vCodec;
 		m_width = m_callback->width;
 		m_height = m_callback->height;
+		m_hasAlpha = m_callback->hasAlpha;
 	}
 
 	if (m_callback->aCodec != NO_AUDIO)
@@ -613,6 +622,11 @@ int WebMDemuxer::getWidth() const
 int WebMDemuxer::getHeight() const
 {
 	return m_height;
+}
+
+bool WebMDemuxer::hasAlpha() const
+{
+	return m_hasAlpha;
 }
 
 WebMDemuxer::AUDIO_CODEC WebMDemuxer::getAudioCodec() const
