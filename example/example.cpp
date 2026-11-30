@@ -101,7 +101,7 @@ int main(int argc, char *argv[])
 
 	WebMFrame videoFrame;
 	WebMFrame audioFrame;
-	VPXDecoder::Image image;
+	WebMImage image;
 
 	const bool audioDecoderOpen = (vorbisDec && vorbisDec->isOpen()) || (opusDec && opusDec->isOpen());
 
@@ -156,7 +156,7 @@ int main(int argc, char *argv[])
 
 			++videoFrames;
 
-			while (videoDec.getImage(image) == VPXDecoder::NO_ERROR)
+			while (videoDec.getImage(image) == WebMImage::NO_IMAGE_ERROR)
 			{
 				++decodedImages;
 				hasAlpha |= image.alpha != nullptr;
