@@ -196,7 +196,7 @@ int main(int argc, char **argv)
 
     WebMFrame videoFrame;
     WebMFrame audioFrame;
-    VPXDecoder::Image image;
+    WebMImage image;
 
     std::deque<DecodedVideoFrame> videoQueue;
 
@@ -371,11 +371,11 @@ int main(int argc, char **argv)
                 if (videoFrame.isValid()) {
                     videoDecoder.decode(videoFrame);
 
-                    const VPXDecoder::IMAGE_ERROR imageError = videoDecoder.getImage(image);
+                    const WebMImage::IMAGE_ERROR imageError = videoDecoder.getImage(image);
 
-                    if (imageError == VPXDecoder::NO_ERROR) {
+                    if (imageError == WebMImage::NO_IMAGE_ERROR) {
                         // SDL_PIXELFORMAT_IYUV expects 4:2:0 chroma
-                        if (image.chromaShiftW != 1 || image.chromaShiftH != 1) {
+                        if (image.chromaShiftWidth != 1 || image.chromaShiftHeight != 1) {
                             std::fprintf(stderr, "Unsupported video chroma subsampling.\n");
                             success = false;
                             running = false;
@@ -384,8 +384,8 @@ int main(int argc, char **argv)
 
                         DecodedVideoFrame decoded;
                         decoded.time = videoFrame.time;
-                        decoded.width = image.w;
-                        decoded.height = image.h;
+                        decoded.width = image.width;
+                        decoded.height = image.height;
                         decoded.chromaWidth = image.getWidth(1);
                         decoded.chromaHeight = image.getHeight(1);
 
@@ -403,7 +403,7 @@ int main(int argc, char **argv)
 
                         if (decoded.time >= discardVideoBefore)
                             videoQueue.push_back(std::move(decoded));
-                    } else if (imageError != VPXDecoder::NO_FRAME) {
+                    } else if (imageError != WebMImage::IMAGE_ERROR_NO_FRAME) {
                         std::fprintf(stderr, "Failed to decode video frame.\n");
                         success = false;
                         running = false;
