@@ -156,7 +156,7 @@ int main(int argc, char *argv[])
 
 			++videoFrames;
 
-			while (videoDec.getImage(image) == WebMImage::NO_IMAGE_ERROR)
+			while (videoDec.getImage(image) == WebMImage::IMAGE_ERROR_OK)
 			{
 				++decodedImages;
 				hasAlpha |= image.alpha != nullptr;

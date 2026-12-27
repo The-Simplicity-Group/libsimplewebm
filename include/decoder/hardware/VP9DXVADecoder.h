@@ -44,7 +44,7 @@ class VP9DXVADecoder
     public:
         VP9DXVAHelper();
 
-        bool setupVP9(unsigned int width, unsigned int height);
+        bool setupVP9(int width, int height);
         bool decodeVP9(const uint8_t *bitstream, size_t bitstreamSize);
         bool stageVP9(WebMImage &image, std::vector<uint8_t> &yPlane, std::vector<uint8_t> &uPlane, std::vector<uint8_t> &vPlane);
     };
