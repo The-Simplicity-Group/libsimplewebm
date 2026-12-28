@@ -34,7 +34,10 @@ struct OpusDecoderState
 	::OpusDecoder *decoder;
 };
 
-OpusDecoder::OpusDecoder(const WebMDemuxer &demuxer) : m_decoder(NULL), m_numSamples(0), m_channels(demuxer.getChannels())
+OpusDecoder::OpusDecoder(const WebMDemuxer &demuxer) :
+	m_decoder(nullptr),
+	m_numSamples(0),
+	m_channels(demuxer.getChannels())
 {
 	if (!open(demuxer))
 		close();
@@ -47,7 +50,7 @@ OpusDecoder::~OpusDecoder()
 
 bool OpusDecoder::isOpen() const
 {
-	return m_decoder != NULL;
+	return m_decoder != nullptr;
 }
 
 bool OpusDecoder::getPCMS16(const WebMFrame &frame, short *buffer, int bufferCapacity, int &numOutSamples)
@@ -127,9 +130,9 @@ void OpusDecoder::close()
 	if (m_decoder->decoder)
 	{
 		opus_decoder_destroy(m_decoder->decoder);
-		m_decoder->decoder = NULL;
+		m_decoder->decoder = nullptr;
 	}
 
 	delete m_decoder;
-	m_decoder = NULL;
+	m_decoder = nullptr;
 }

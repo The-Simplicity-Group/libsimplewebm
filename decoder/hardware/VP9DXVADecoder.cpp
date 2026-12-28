@@ -47,13 +47,13 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         VP9FrameParser::COLOR_SPACE colorSpace = VP9FrameParser::COLOR_SPACE_UNKNOWN;
     };
 
-    ComPtr<ID3D11Device> device = NULL;
-    ComPtr<ID3D11DeviceContext> context = NULL;
-    ComPtr<ID3D11VideoDevice> videoDevice = NULL;
-    ComPtr<ID3D11VideoContext> videoContext = NULL;
-    ComPtr<ID3D11VideoDecoder> videoDecoder = NULL;
-    ComPtr<ID3D11Texture2D> decodeTexture = NULL;
-    ComPtr<ID3D11Texture2D> stagingTexture = NULL;
+    ComPtr<ID3D11Device> device = nullptr;
+    ComPtr<ID3D11DeviceContext> context = nullptr;
+    ComPtr<ID3D11VideoDevice> videoDevice = nullptr;
+    ComPtr<ID3D11VideoContext> videoContext = nullptr;
+    ComPtr<ID3D11VideoDecoder> videoDecoder = nullptr;
+    ComPtr<ID3D11Texture2D> decodeTexture = nullptr;
+    ComPtr<ID3D11Texture2D> stagingTexture = nullptr;
     std::vector<ComPtr<ID3D11VideoDecoderOutputView>> outputViews = {};
 
     VP9FrameParser::VP9Parser parser = VP9FrameParser::VP9Parser();
@@ -88,15 +88,15 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         ComPtr<ID3D11DeviceContext> context;
 
         hr = D3D11CreateDevice(
-            NULL,
+            nullptr,
             D3D_DRIVER_TYPE_HARDWARE,
-            NULL,
+            nullptr,
             0,
-            NULL,
+            nullptr,
             0,
             D3D11_SDK_VERSION,
             &device,
-            NULL,
+            nullptr,
             &context
         );
         if (FAILED(hr))
@@ -251,7 +251,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
 
         hr = this->device->CreateTexture2D(
             &decodeTextureDesc,
-            NULL,
+            nullptr,
             &this->decodeTexture
         );
         if (FAILED(hr))
@@ -292,7 +292,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         stagingTextureDesc.MiscFlags = 0;
         hr = this->device->CreateTexture2D(
             &stagingTextureDesc,
-            NULL,
+            nullptr,
             &this->stagingTexture
         );
         if (FAILED(hr))
@@ -342,7 +342,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
             this->videoDecoder.Get(),
             this->outputViews[outputViewIndex].Get(),
             0,
-            NULL
+            nullptr
         );
         if (FAILED(hr))
         {
@@ -350,7 +350,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         }
 
         UINT pictureParametersBufferSize = 0;
-        void *pictureParametersBuffer = NULL;
+        void *pictureParametersBuffer = nullptr;
 
         hr = this->videoContext->GetDecoderBuffer(
             this->videoDecoder.Get(),
@@ -397,7 +397,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         slice.wBadSliceChopping = 0; // Don't split the frame across multiple buffers.
 
         UINT bitstreamBufferSize = 0;
-        void *bitstreamBuffer = NULL;
+        void *bitstreamBuffer = nullptr;
 
         hr = this->videoContext->GetDecoderBuffer(
             this->videoDecoder.Get(),
@@ -442,7 +442,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         }
 
         UINT sliceBufferSize = 0;
-        void *sliceBuffer = NULL;
+        void *sliceBuffer = nullptr;
 
         hr = this->videoContext->GetDecoderBuffer(
             this->videoDecoder.Get(),
@@ -542,7 +542,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
                 outputViewIndex,
                 1 // There is only one mipmap level (since mipmaps are disabled).
             ),
-            NULL
+            nullptr
         );
 
         D3D11_MAPPED_SUBRESOURCE mappedSubresource = {};
@@ -914,14 +914,14 @@ bool VP9DXVADecoder::VP9DXVAHelper::stageVP9(WebMImage &image, std::vector<uint8
     image.linesize[1] = (image.width + 1) / 2; // NV12 format.
     image.linesize[2] = (image.width + 1) / 2; // NV12 format.
 
-    image.alpha = NULL; // VP9 with alpha does not support hardware acceleration.
+    image.alpha = nullptr; // VP9 with alpha does not support hardware acceleration.
     image.alphaLinesize = 0; // VP9 with alpha does not support hardware acceleration.
 
     return true;
 }
 
 VP9DXVADecoder::VP9DXVADecoder(const WebMDemuxer &demuxer) :
-    m_vp9DXVAHelper(NULL)
+    m_vp9DXVAHelper(nullptr)
 {
     switch (demuxer.getVideoCodec())
     {
@@ -941,7 +941,7 @@ VP9DXVADecoder::VP9DXVADecoder(const WebMDemuxer &demuxer) :
     if (!m_vp9DXVAHelper->setupVP9(m_width, m_height))
     {
         delete m_vp9DXVAHelper;
-        m_vp9DXVAHelper = NULL;
+        m_vp9DXVAHelper = nullptr;
         return;
     }
 }
@@ -951,7 +951,7 @@ VP9DXVADecoder::~VP9DXVADecoder()
     if (m_vp9DXVAHelper)
     {
         delete m_vp9DXVAHelper;
-        m_vp9DXVAHelper = NULL;
+        m_vp9DXVAHelper = nullptr;
     }
 }
 
@@ -994,7 +994,7 @@ bool VP9DXVADecoder::reset()
     if (m_vp9DXVAHelper)
     {
         delete m_vp9DXVAHelper;
-        m_vp9DXVAHelper = NULL;
+        m_vp9DXVAHelper = nullptr;
     }
 
     m_vp9DXVAHelper = new VP9DXVAHelper;
@@ -1002,7 +1002,7 @@ bool VP9DXVADecoder::reset()
     if (!m_vp9DXVAHelper->setupVP9(m_width, m_height))
     {
         delete m_vp9DXVAHelper;
-        m_vp9DXVAHelper = NULL;
+        m_vp9DXVAHelper = nullptr;
         return false;
     }
 
