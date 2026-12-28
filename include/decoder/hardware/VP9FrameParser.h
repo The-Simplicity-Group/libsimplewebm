@@ -182,7 +182,7 @@ namespace VP9FrameParser
     {
         /// Unknown.
         PROFILE_UNKNOWN,
-        /// Color depth: 8 bit/sample, chroma subsampling: 4:2:0
+        /// Color depth: 8 bit, chroma subsampling: 4:2:0
         PROFILE_0,
         /// Color depth: 8 bit, chroma subsampling: 4:2:2, 4:4:0, 4:4:4
         PROFILE_1,

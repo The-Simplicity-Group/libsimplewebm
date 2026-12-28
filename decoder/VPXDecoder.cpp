@@ -214,7 +214,7 @@ WebMImage::IMAGE_ERROR VPXDecoder::getImage(WebMImage &image)
 				image.alphaLinesize = 0;
 			}
 
-			err = WebMImage::NO_IMAGE_ERROR;
+			err = WebMImage::IMAGE_ERROR_OK;
 		}
 	}
 	else

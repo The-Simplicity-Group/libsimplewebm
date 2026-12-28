@@ -47,10 +47,18 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         VP9FrameParser::COLOR_SPACE colorSpace = VP9FrameParser::COLOR_SPACE_UNKNOWN;
     };
 
+    UINT width;
+    UINT height;
+
+    GUID profile;
+    DXGI_FORMAT format;
+    UINT bitDepth;
+
     ComPtr<ID3D11Device> device = nullptr;
     ComPtr<ID3D11DeviceContext> context = nullptr;
     ComPtr<ID3D11VideoDevice> videoDevice = nullptr;
     ComPtr<ID3D11VideoContext> videoContext = nullptr;
+
     ComPtr<ID3D11VideoDecoder> videoDecoder = nullptr;
     ComPtr<ID3D11Texture2D> decodeTexture = nullptr;
     ComPtr<ID3D11Texture2D> stagingTexture = nullptr;
@@ -86,7 +94,6 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
 
         ComPtr<ID3D11Device> device;
         ComPtr<ID3D11DeviceContext> context;
-
         hr = D3D11CreateDevice(
             nullptr,
             D3D_DRIVER_TYPE_HARDWARE,
@@ -104,22 +111,21 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
             return false;
         }
 
-        this->device = device;
-        this->context = context;
-
         ComPtr<ID3D11VideoDevice> videoDevice;
-        ComPtr<ID3D11VideoContext> videoContext;
-
         hr = device.As(&videoDevice);
         if (FAILED(hr))
         {
             return false;
         }
+        ComPtr<ID3D11VideoContext> videoContext;
         hr = context.As(&videoContext);
         if (FAILED(hr))
         {
             return false;
         }
+
+        this->device = device;
+        this->context = context;
 
         this->videoDevice = videoDevice;
         this->videoContext = videoContext;
@@ -248,18 +254,19 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         decodeTextureDesc.SampleDesc.Quality = 0; // Ignore MSAA quality level.
         decodeTextureDesc.Usage = D3D11_USAGE_DEFAULT;
         decodeTextureDesc.BindFlags = D3D11_BIND_DECODER;
-
+        ComPtr<ID3D11Texture2D> decodeTexture;
         hr = this->device->CreateTexture2D(
             &decodeTextureDesc,
             nullptr,
-            &this->decodeTexture
+            &decodeTexture
         );
         if (FAILED(hr))
         {
             return false;
         }
 
-        this->outputViews.resize(outputViewsCount);
+        std::vector<ComPtr<ID3D11VideoDecoderOutputView>> outputViews;
+        outputViews.resize(outputViewsCount);
         for (UINT outputViewIndex = 0; outputViewIndex < outputViewsCount; ++outputViewIndex)
         {
             D3D11_VIDEO_DECODER_OUTPUT_VIEW_DESC outputViewDesc = {};
@@ -270,7 +277,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
             ComPtr<ID3D11VideoDecoderOutputView> outputView;
 
             hr = this->videoDevice->CreateVideoDecoderOutputView(
-                this->decodeTexture.Get(),
+                decodeTexture.Get(),
                 &outputViewDesc,
                 outputView.GetAddressOf()
             );
@@ -279,7 +286,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
                 return false;
             }
 
-            this->outputViews[outputViewIndex] = outputView;
+            outputViews[outputViewIndex] = outputView;
         }
 
         // Create a texture to read from the GPU back to the CPU.
@@ -290,15 +297,20 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         stagingTextureDesc.BindFlags = 0;
         stagingTextureDesc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
         stagingTextureDesc.MiscFlags = 0;
+        ComPtr<ID3D11Texture2D> stagingTexture;
         hr = this->device->CreateTexture2D(
             &stagingTextureDesc,
             nullptr,
-            &this->stagingTexture
+            &stagingTexture
         );
         if (FAILED(hr))
         {
             return false;
         }
+
+        this->decodeTexture = decodeTexture;
+        this->outputViews = outputViews;
+        this->stagingTexture = stagingTexture;
 
         return true;
     }
@@ -561,7 +573,7 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
         }
 
         // Copy the data from each plane.
-        if (format == DXGI_FORMAT_NV12) // YUV 4:2:0 format.
+        if (format == DXGI_FORMAT_NV12) // YUV 4:2:0 8-bit format.
         {
             const UINT chromaWidth = (width + 1) / 2;
             const UINT chromaHeight = (height + 1) / 2;
@@ -586,6 +598,40 @@ struct VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelperImpl
                 const uint8_t *sourceUVRow = sourceUV + (rowIndex * mappedSubresource.RowPitch);
                 uint8_t *destinationURow = uPlane.data() + (rowIndex * chromaWidth);
                 uint8_t *destinationVRow = vPlane.data() + (rowIndex * chromaWidth);
+
+                for (UINT column = 0; column < chromaWidth; ++column)
+                {
+                    destinationURow[column] = sourceUVRow[column * 2];
+                    destinationVRow[column] = sourceUVRow[(column * 2) + 1];
+                }
+            }
+        }
+        else if (format == DXGI_FORMAT_P010 // YUV 4:2:0 10-bit format.
+            || format == DXGI_FORMAT_P016) // YUV 4:2:0 16-bit format.
+        {
+            const UINT chromaWidth = (width + 1) / 2;
+            const UINT chromaHeight = (height + 1) / 2;
+
+            const uint16_t *sourceY = static_cast<const uint16_t *>(mappedSubresource.pData);
+            const uint16_t *sourceUV = static_cast<const uint16_t *>(sourceY + ((mappedSubresource.RowPitch / sizeof(uint16_t)) * height));
+
+            yPlane.resize(width * height * sizeof(uint16_t));
+            uPlane.resize(chromaWidth * chromaHeight * sizeof(uint16_t));
+            vPlane.resize(chromaWidth * chromaHeight * sizeof(uint16_t));
+
+            for (UINT rowIndex = 0; rowIndex < height; ++rowIndex)
+            {
+                const uint16_t *sourceYRow = sourceY + (rowIndex * (mappedSubresource.RowPitch / sizeof(uint16_t)));
+                uint16_t *destinationYRow = reinterpret_cast<uint16_t *>(yPlane.data()) + (rowIndex * width);
+
+                memcpy(destinationYRow, sourceYRow, width * sizeof(uint16_t));
+            }
+
+            for (UINT rowIndex = 0; rowIndex < chromaHeight; ++rowIndex)
+            {
+                const uint16_t *sourceUVRow = sourceUV + (rowIndex * (mappedSubresource.RowPitch / sizeof(uint16_t)));
+                uint16_t *destinationURow = reinterpret_cast<uint16_t *>(uPlane.data()) + (rowIndex * chromaWidth);
+                uint16_t *destinationVRow = reinterpret_cast<uint16_t *>(vPlane.data()) + (rowIndex * chromaWidth);
 
                 for (UINT column = 0; column < chromaWidth; ++column)
                 {
@@ -631,28 +677,17 @@ VP9DXVADecoder::VP9DXVAHelper::VP9DXVAHelper() :
 {
 }
 
-bool VP9DXVADecoder::VP9DXVAHelper::setupVP9(unsigned int width, unsigned int height)
+bool VP9DXVADecoder::VP9DXVAHelper::setupVP9(int width, int height)
 {
-    const GUID profile = D3D11_DECODER_PROFILE_VP9_VLD_PROFILE0; // VP9 8-bit.
-    const DXGI_FORMAT format = DXGI_FORMAT_NV12; // YUV 4:2:0.
-    const UINT outputViewsCount = 8 + 1; // VP9 uses 8 reference slots, and decoding the next frame requires one extra slot.
+    impl->width = static_cast<UINT>(width);
+    impl->height = static_cast<UINT>(height);
+
+    if (impl->device && impl->context && impl->videoDevice && impl->videoContext)
+    {
+        return true;
+    }
 
     if (!impl->createVideoDevice())
-    {
-        return false;
-    }
-
-    if (!impl->isVideoDecoderProfileSupported(profile, format))
-    {
-        return false;
-    }
-
-    if (!impl->createVideoDecoder(profile, format, width, height))
-    {
-        return false;
-    }
-
-    if (!impl->createOutputViews(profile, format, width, height, outputViewsCount))
     {
         return false;
     }
@@ -670,6 +705,45 @@ bool VP9DXVADecoder::VP9DXVAHelper::decodeVP9(const uint8_t *bitstream, size_t b
 
     for (const VP9FrameParser::VP9Frame &frame : parsePacketResult.value)
     {
+        if (!(impl->videoDecoder && impl->decodeTexture && !impl->outputViews.empty() && impl->stagingTexture))
+        {
+            if (frame.profile == VP9FrameParser::PROFILE_0 // YUV 4:2:0 8-bit format.
+                && frame.colorDepth == VP9FrameParser::COLOR_DEPTH_8) // 8-bit format.
+            {
+                impl->profile = D3D11_DECODER_PROFILE_VP9_VLD_PROFILE0; // VP9 profile 0 (YUV 4:2:0 8-bit) format.
+                impl->format = DXGI_FORMAT_NV12; // YUV 4:2:0 8-bit format.
+                impl->bitDepth = 8; // 8-bit format.
+            }
+            else if (frame.profile == VP9FrameParser::PROFILE_2 // YUV 4:2:0 10-bit/12-bit format.
+                && frame.colorDepth == VP9FrameParser::COLOR_DEPTH_10) // 10-bit format.
+            {
+                impl->profile = D3D11_DECODER_PROFILE_VP9_VLD_10BIT_PROFILE2; // VP9 profile 2 (YUV 4:2:0 10-bit/12-bit) format.
+                impl->format = DXGI_FORMAT_P010; // YUV 4:2:0 10-bit format.
+                impl->bitDepth = 10; // 10-bit format.
+            }
+            else // Unsupported format.
+            {
+                return false;
+            }
+
+            if (!impl->isVideoDecoderProfileSupported(impl->profile, impl->format))
+            {
+                return false;
+            }
+
+            if (!impl->createVideoDecoder(impl->profile, impl->format, impl->width, impl->height))
+            {
+                return false;
+            }
+
+            const UINT outputViewsCount = 8 + 1; // VP9 uses 8 reference slots, and decoding the next frame requires one extra slot.
+
+            if (!impl->createOutputViews(impl->profile, impl->format, impl->width, impl->height, outputViewsCount))
+            {
+                return false;
+            }
+        }
+
         if (frame.showExistingFrame)
         {
             const VP9DXVAHelperImpl::VP9RefFrame &refFrame = impl->refFrames[frame.frameToShowMapIdx];
@@ -707,6 +781,15 @@ bool VP9DXVADecoder::VP9DXVAHelper::decodeVP9(const uint8_t *bitstream, size_t b
         {
             case VP9FrameParser::PROFILE_0:
                 pictureParameters.profile = 0;
+                break;
+            case VP9FrameParser::PROFILE_1:
+                pictureParameters.profile = 1;
+                break;
+            case VP9FrameParser::PROFILE_2:
+                pictureParameters.profile = 2;
+                break;
+            case VP9FrameParser::PROFILE_3:
+                pictureParameters.profile = 3;
                 break;
             default:
                 return false;
@@ -891,9 +974,7 @@ bool VP9DXVADecoder::VP9DXVAHelper::decodeVP9(const uint8_t *bitstream, size_t b
 
 bool VP9DXVADecoder::VP9DXVAHelper::stageVP9(WebMImage &image, std::vector<uint8_t> &yPlane, std::vector<uint8_t> &uPlane, std::vector<uint8_t> &vPlane)
 {
-    const DXGI_FORMAT format = DXGI_FORMAT_NV12; // YUV 4:2:0.
-
-    if (!impl->stageFrame(impl->lastVisibleFrameOutputViewIndex, format, impl->lastVisibleFrameWidth, impl->lastVisibleFrameHeight, yPlane, uPlane, vPlane))
+    if (!impl->stageFrame(impl->lastVisibleFrameOutputViewIndex, impl->format, impl->lastVisibleFrameWidth, impl->lastVisibleFrameHeight, yPlane, uPlane, vPlane))
     {
         return false;
     }
@@ -902,17 +983,19 @@ bool VP9DXVADecoder::VP9DXVAHelper::stageVP9(WebMImage &image, std::vector<uint8
     image.height = impl->lastVisibleFrameHeight;
     image.colorSpace = impl->lastVisibleFrameColorSpace;
 
-    image.chromaShiftWidth = 1; // NV12 format.
-    image.chromaShiftHeight = 1; // NV12 format.
-    image.bitDepth = 8; // NV12 format.
+    image.chromaShiftWidth = 1; // YUV 4:2:0 format.
+    image.chromaShiftHeight = 1; // YUV 4:2:0 format.
+    image.bitDepth = impl->bitDepth;
 
     image.planes[0] = yPlane.data();
     image.planes[1] = uPlane.data();
     image.planes[2] = vPlane.data();
 
-    image.linesize[0] = image.width; // NV12 format.
-    image.linesize[1] = (image.width + 1) / 2; // NV12 format.
-    image.linesize[2] = (image.width + 1) / 2; // NV12 format.
+    int byteDepth = (impl->bitDepth + 7) / 8;
+
+    image.linesize[0] = image.width * byteDepth;
+    image.linesize[1] = ((image.width + 1) / 2) * byteDepth;
+    image.linesize[2] = ((image.width + 1) / 2) * byteDepth;
 
     image.alpha = nullptr; // VP9 with alpha does not support hardware acceleration.
     image.alphaLinesize = 0; // VP9 with alpha does not support hardware acceleration.
@@ -977,7 +1060,7 @@ WebMImage::IMAGE_ERROR VP9DXVADecoder::getImage(WebMImage &image)
         return WebMImage::IMAGE_ERROR_UNSUPPORTED_FRAME;
     }
 
-    return WebMImage::NO_IMAGE_ERROR;
+    return WebMImage::IMAGE_ERROR_OK;
 }
 
 bool VP9DXVADecoder::reset()
