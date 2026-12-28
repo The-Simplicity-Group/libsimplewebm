@@ -35,11 +35,11 @@
 #include <cstring>
 
 VPXDecoder::VPXDecoder(const WebMDemuxer &demuxer, unsigned int threads) :
-	m_ctx(NULL),
-	m_alphaCtx(NULL),
-	m_codecIface(NULL),
-	m_iter(NULL),
-	m_alphaIter(NULL),
+	m_ctx(nullptr),
+	m_alphaCtx(nullptr),
+	m_codecIface(nullptr),
+	m_iter(nullptr),
+	m_alphaIter(nullptr),
 	m_threads(1),
 	m_last_space(VPX_CS_UNKNOWN)
 {
@@ -56,7 +56,7 @@ VPXDecoder::VPXDecoder(const WebMDemuxer &demuxer, unsigned int threads) :
 		0
 	};
 
-	vpx_codec_iface_t *codecIface = NULL;
+	vpx_codec_iface_t *codecIface = nullptr;
 
 	switch (demuxer.getVideoCodec())
 	{
@@ -83,7 +83,7 @@ VPXDecoder::VPXDecoder(const WebMDemuxer &demuxer, unsigned int threads) :
 	if (vpx_codec_dec_init(m_ctx, codecIface, &codecCfg, 0))
 	{
 		delete m_ctx;
-		m_ctx = NULL;
+		m_ctx = nullptr;
 	}
 }
 
@@ -107,10 +107,10 @@ bool VPXDecoder::decode(const WebMFrame &frame)
 	if (!m_ctx || !frame.isValid())
 		return false;
 
-	m_iter = NULL;
-	m_alphaIter = NULL;
+	m_iter = nullptr;
+	m_alphaIter = nullptr;
 
-	if (vpx_codec_decode(m_ctx, frame.buffer, static_cast<unsigned int>(frame.bufferSize), NULL, 0))
+	if (vpx_codec_decode(m_ctx, frame.buffer, static_cast<unsigned int>(frame.bufferSize), nullptr, 0))
 	{
 		return false;
 	}
@@ -135,12 +135,12 @@ bool VPXDecoder::decode(const WebMFrame &frame)
 			if (vpx_codec_dec_init(m_alphaCtx, m_codecIface, &alphaCodecCfg, 0))
 			{
 				delete m_alphaCtx;
-				m_alphaCtx = NULL;
+				m_alphaCtx = nullptr;
 				return false;
 			}
 		}
 
-		if (vpx_codec_decode(m_alphaCtx, frame.alphaBuffer, static_cast<unsigned int>(frame.alphaBufferSize), NULL, 0))
+		if (vpx_codec_decode(m_alphaCtx, frame.alphaBuffer, static_cast<unsigned int>(frame.alphaBufferSize), nullptr, 0))
 		{
 			return false;
 		}
@@ -153,8 +153,8 @@ WebMImage::IMAGE_ERROR VPXDecoder::getImage(WebMImage &image)
 {
 	WebMImage::IMAGE_ERROR err = WebMImage::IMAGE_ERROR_NO_FRAME;
 
-	vpx_image_t *img = NULL;
-	vpx_image_t *alphaImg = NULL;
+	vpx_image_t *img = nullptr;
+	vpx_image_t *alphaImg = nullptr;
 
 	if (m_ctx)
 		img = vpx_codec_get_frame(m_ctx, &m_iter);
@@ -210,7 +210,7 @@ WebMImage::IMAGE_ERROR VPXDecoder::getImage(WebMImage &image)
 			}
 			else
 			{
-				image.alpha = NULL;
+				image.alpha = nullptr;
 				image.alphaLinesize = 0;
 			}
 
@@ -234,12 +234,12 @@ bool VPXDecoder::reset()
     {
         vpx_codec_destroy(m_alphaCtx);
         delete m_alphaCtx;
-        m_alphaCtx = NULL;
+        m_alphaCtx = nullptr;
     }
 
     vpx_codec_destroy(m_ctx);
     delete m_ctx;
-    m_ctx = NULL;
+    m_ctx = nullptr;
 
     const vpx_codec_dec_cfg_t codecCfg = {
         m_threads,
@@ -252,12 +252,12 @@ bool VPXDecoder::reset()
     if (vpx_codec_dec_init(m_ctx, m_codecIface, &codecCfg, 0))
     {
         delete m_ctx;
-        m_ctx = NULL;
+        m_ctx = nullptr;
         return false;
     }
 
-    m_iter = NULL;
-    m_alphaIter = NULL;
+    m_iter = nullptr;
+    m_alphaIter = nullptr;
     m_last_space = VPX_CS_UNKNOWN;
 
     return true;

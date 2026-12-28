@@ -42,7 +42,10 @@ struct VorbisDecoderState
 	bool hasBlock;
 };
 
-VorbisDecoder::VorbisDecoder(const WebMDemuxer &demuxer) : m_decoder(NULL), m_numSamples(0), m_channels(demuxer.getChannels())
+VorbisDecoder::VorbisDecoder(const WebMDemuxer &demuxer) :
+	m_decoder(nullptr),
+	m_numSamples(0),
+	m_channels(demuxer.getChannels())
 {
 	if (!open(demuxer))
 		close();
@@ -55,7 +58,7 @@ VorbisDecoder::~VorbisDecoder()
 
 bool VorbisDecoder::isOpen() const
 {
-	return m_decoder != NULL;
+	return m_decoder != nullptr;
 }
 
 bool VorbisDecoder::getPCMS16(const WebMFrame &frame, short *buffer, int bufferCapacity, int &numOutSamples)
@@ -281,5 +284,5 @@ void VorbisDecoder::close()
 	vorbis_info_clear(&m_decoder->info);
 
 	delete m_decoder;
-	m_decoder = NULL;
+	m_decoder = nullptr;
 }
