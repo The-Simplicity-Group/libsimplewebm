@@ -69,10 +69,10 @@ int WebMImage::getHeight(int plane) const
 WebMFrame::WebMFrame() :
 	bufferSize(0),
 	bufferCapacity(0),
-	buffer(NULL),
+	buffer(nullptr),
 	alphaBufferSize(0),
 	alphaBufferCapacity(0),
-	alphaBuffer(NULL),
+	alphaBuffer(nullptr),
 	time(0),
 	key(false)
 {
@@ -131,8 +131,8 @@ public:
 	bool inBlockGroup;
 
 	ParserCallback() :
-		frames(NULL),
-		videoKeyframeIndices(NULL),
+		frames(nullptr),
+		videoKeyframeIndices(nullptr),
 		requestedVideoTrack(0),
 		requestedAudioTrack(0),
 		videoTrack(0),
@@ -663,7 +663,7 @@ const unsigned char *WebMDemuxer::getAudioExtradata(size_t &size) const
 	if (m_audioExtradata.empty())
 	{
 		size = 0;
-		return NULL;
+		return nullptr;
 	}
 
 	size = m_audioExtradata.size();
